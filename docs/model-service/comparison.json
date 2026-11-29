@@ -1,0 +1,230 @@
+[
+  {
+    "question": "study-1",
+    "mode": "off",
+    "seconds": 0.9040272539999705,
+    "work": 8,
+    "assessments": [],
+    "evidence_equal": true,
+    "evidence": {
+      "status": "hypothesis",
+      "checks": [
+        {
+          "detail": "Assuming the SI elementary charge 1.602176634e-19 C and 1 V, qV = 1.602176634e-19 J.",
+          "tool": "rational_arithmetic",
+          "valid": true,
+          "value": "801088317/5000000000000000000000000000"
+        }
+      ],
+      "citations": [
+        {
+          "id": "CODATA22-L116",
+          "sha256": "11b905c963b323108c1576d4148ec9151b70a1b6d9d97722f62dd9a671448083"
+        }
+      ],
+      "uncertainty": [
+        "The calculation is conditional on the stated inputs and idealized conditions."
+      ],
+      "findings": [
+        "Assuming the SI elementary charge 1.602176634e-19 C and 1 V, qV = 1.602176634e-19 J.",
+        "Source comparison status: inconclusive."
+      ]
+    }
+  },
+  {
+    "question": "study-1",
+    "mode": "fixture",
+    "seconds": 0.9564838189999705,
+    "work": 8,
+    "assessments": [
+      "COMPLETED",
+      "COMPLETED",
+      "COMPLETED",
+      "COMPLETED",
+      "COMPLETED",
+      "COMPLETED",
+      "COMPLETED",
+      "COMPLETED"
+    ],
+    "evidence_equal": true,
+    "evidence": {
+      "status": "hypothesis",
+      "checks": [
+        {
+          "detail": "Assuming the SI elementary charge 1.602176634e-19 C and 1 V, qV = 1.602176634e-19 J.",
+          "tool": "rational_arithmetic",
+          "valid": true,
+          "value": "801088317/5000000000000000000000000000"
+        }
+      ],
+      "citations": [
+        {
+          "id": "CODATA22-L116",
+          "sha256": "11b905c963b323108c1576d4148ec9151b70a1b6d9d97722f62dd9a671448083"
+        }
+      ],
+      "uncertainty": [
+        "The calculation is conditional on the stated inputs and idealized conditions."
+      ],
+      "findings": [
+        "Assuming the SI elementary charge 1.602176634e-19 C and 1 V, qV = 1.602176634e-19 J.",
+        "Source comparison status: inconclusive."
+      ]
+    }
+  },
+  {
+    "question": "study-1",
+    "mode": "qwen",
+    "seconds": 0.9976732380000044,
+    "work": 8,
+    "assessments": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+    ],
+    "evidence_equal": true,
+    "evidence": {
+      "status": "hypothesis",
+      "checks": [
+        {
+          "detail": "Assuming the SI elementary charge 1.602176634e-19 C and 1 V, qV = 1.602176634e-19 J.",
+          "tool": "rational_arithmetic",
+          "valid": true,
+          "value": "801088317/5000000000000000000000000000"
+        }
+      ],
+      "citations": [
+        {
+          "id": "CODATA22-L116",
+          "sha256": "11b905c963b323108c1576d4148ec9151b70a1b6d9d97722f62dd9a671448083"
+        }
+      ],
+      "uncertainty": [
+        "The calculation is conditional on the stated inputs and idealized conditions."
+      ],
+      "findings": [
+        "Assuming the SI elementary charge 1.602176634e-19 C and 1 V, qV = 1.602176634e-19 J.",
+        "Source comparison status: inconclusive."
+      ]
+    }
+  },
+  {
+    "question": "study-2",
+    "mode": "off",
+    "seconds": 0.9306799930000125,
+    "work": 8,
+    "assessments": [],
+    "evidence_equal": true,
+    "evidence": {
+      "status": "hypothesis",
+      "checks": [
+        {
+          "detail": "299792458 * 0.000001 = 149896229/500000",
+          "tool": "rational_arithmetic",
+          "valid": true,
+          "value": "149896229/500000"
+        }
+      ],
+      "citations": [
+        {
+          "id": "CODATA22-L319",
+          "sha256": "4bcbd287b7e4a49819f60f4ec6e372c4f7e31de95f26bdb921bf7f31dd467c7d"
+        }
+      ],
+      "uncertainty": [
+        "The calculation is conditional on the stated inputs and idealized conditions."
+      ],
+      "findings": [
+        "299792458 * 0.000001 = 149896229/500000",
+        "Source comparison status: reconciled."
+      ]
+    }
+  },
+  {
+    "question": "study-2",
+    "mode": "fixture",
+    "seconds": 0.9964325159999703,
+    "work": 8,
+    "assessments": [
+      "COMPLETED",
+      "COMPLETED",
+      "COMPLETED",
+      "COMPLETED",
+      "COMPLETED",
+      "COMPLETED",
+      "COMPLETED",
+      "COMPLETED"
+    ],
+    "evidence_equal": true,
+    "evidence": {
+      "status": "hypothesis",
+      "checks": [
+        {
+          "detail": "299792458 * 0.000001 = 149896229/500000",
+          "tool": "rational_arithmetic",
+          "valid": true,
+          "value": "149896229/500000"
+        }
+      ],
+      "citations": [
+        {
+          "id": "CODATA22-L319",
+          "sha256": "4bcbd287b7e4a49819f60f4ec6e372c4f7e31de95f26bdb921bf7f31dd467c7d"
+        }
+      ],
+      "uncertainty": [
+        "The calculation is conditional on the stated inputs and idealized conditions."
+      ],
+      "findings": [
+        "299792458 * 0.000001 = 149896229/500000",
+        "Source comparison status: reconciled."
+      ]
+    }
+  },
+  {
+    "question": "study-2",
+    "mode": "qwen",
+    "seconds": 0.9400035570000114,
+    "work": 8,
+    "assessments": [
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED",
+      "REJECTED"
+    ],
+    "evidence_equal": true,
+    "evidence": {
+      "status": "hypothesis",
+      "checks": [
+        {
+          "detail": "299792458 * 0.000001 = 149896229/500000",
+          "tool": "rational_arithmetic",
+          "valid": true,
+          "value": "149896229/500000"
+        }
+      ],
+      "citations": [
+        {
+          "id": "CODATA22-L319",
+          "sha256": "4bcbd287b7e4a49819f60f4ec6e372c4f7e31de95f26bdb921bf7f31dd467c7d"
+        }
+      ],
+      "uncertainty": [
+        "The calculation is conditional on the stated inputs and idealized conditions."
+      ],
+      "findings": [
+        "299792458 * 0.000001 = 149896229/500000",
+        "Source comparison status: reconciled."
+      ]
+    }
+  }
+]

@@ -142,6 +142,7 @@ def main(argv=None):
     parser.add_argument("--archive", type=Path, help="read-only alternate Discovery archive")
     parser.add_argument("--archive-sha256", help="independently verified alternate manifest digest")
     parser.add_argument("--frozen", action="store_true")
+    parser.add_argument('--model-service', choices=('fixture', 'qwen'), help='optional development assistance; Qwen requires a separate native slot')
     args = parser.parse_args(argv)
     identifier(args.mission)
     os.umask(0o077)
@@ -176,6 +177,10 @@ def main(argv=None):
                     raise OverflowError("development ledger has reached its byte budget")
         with Archive(archive_path) as archive:
             factory = Factory(root / "organization.sqlite3", capabilities(archive, provenance))
+            if args.model_service:
+                from learning.model_service.research import ResearchAssistance
+                factory.model_assistance = ResearchAssistance(root / 'model-service', factory,
+                                                             fixture=args.model_service == 'fixture')
             if args.action in {"pause", "cancel", "status"}:
                 if args.action != "status":
                     getattr(factory, args.action)(args.mission)

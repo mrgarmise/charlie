@@ -23,6 +23,10 @@ def main(argv=None):
     ask.add_argument("--session-id")
     queue = commands.add_parser("queue")
     queue.add_argument("topic")
+    assist = commands.add_parser("model-ask", help="commission bounded optional assistance in this private notebook")
+    assist.add_argument("text")
+    assist.add_argument("--fixture", action="store_true", help="use the labeled development fixture")
+    commands.add_parser("model-status", help="aggregate shared-service status")
     correct = commands.add_parser("correct")
     correct.add_argument("session_id")
     correct.add_argument("note")
@@ -31,7 +35,25 @@ def main(argv=None):
     args = parser.parse_args(argv)
     os.umask(0o077)
     try:
-        if args.command == "init":
+        if args.command in ("model-ask", "model-status"):
+            from learning.model_service.contracts import FixtureProvider, ModelRequest
+            from learning.model_service.manager import Manager
+            from learning.model_service.research import owner_active, owner_scope
+            with Journal(args.journal, read_only=args.command == "model-status") as journal:
+                manager = Manager(args.journal.absolute().parent / 'model-service',
+                                  lambda scope: owner_active(args.journal, scope),
+                                  FixtureProvider() if getattr(args, 'fixture', False) else None)
+                if args.command == "model-status":
+                    result = manager.health()
+                    result['text'] = json.dumps(result)
+                else:
+                    question = journal.commission_model_text(args.text, owner=True)
+                    client = manager.client(owner_scope(journal, question))
+                    job = client.submit(ModelRequest('owner-summary', 'summary', args.text, (question,)))
+                    manager.dispatch(exact_id=job)
+                    result = client.result(job)
+                    result['text'] = (result['result'] or {}).get('answer') or result['reason'] or result['state']
+        elif args.command == "init":
             from learning.discovery.archive import Archive
             if args.journal.resolve().is_relative_to(args.archive.resolve()):
                 raise ValueError("journal must be outside the immutable archive")

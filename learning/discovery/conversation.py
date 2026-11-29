@@ -30,7 +30,7 @@ def respond(journal, text, *, now=None, owner=False, question_id=None, session_i
     topic = None
     if keep:
         intent = "queue"
-    elif lower in {"what have you learned", "what did the researcher find", "what disagreed",
+    elif lower in {"what has your research team been working on", "what have you learned", "what did the researcher find", "what disagreed",
                    "what can we do with it", "what is left to investigate"}:
         intent = "collaborative"
     elif "changed your mind" in lower or "correction" in lower:
@@ -84,7 +84,16 @@ def respond(journal, text, *, now=None, owner=False, question_id=None, session_i
             detail = record["collaborative"]
             turns = {turn["payload"]["task"]: turn["payload"]["result"] for turn in detail["turns"]}
             messages.append(f"Recorded session {selected['id']} · {detail['stop_reason']}.")
-            if lower == "what did the researcher find":
+            if lower == "what has your research team been working on":
+                selected_row = next(row for row in rows if row['id'] == selected['id'])
+                messages.append(f"{selected_row['date']} · {selected_row['question']}")
+                for role, turn in turns.items():
+                    assistance = turn.get('model_assistance') or {}
+                    messages.append(f"{role}: {turn['kind']}; model: {assistance.get('state', 'no recorded admission')} "
+                                    f"{assistance.get('model') or ''}".rstrip())
+                messages.extend(record['uncertainty'][:1])
+                messages.extend(str(item['id']) for item in record['citations'][:3])
+            elif lower == "what did the researcher find":
                 for source in turns["researcher"]["sources"]:
                     messages.append(f"{source['id']} ({source['locator']}): {source['excerpt']}")
                 if not turns["researcher"]["sources"]:

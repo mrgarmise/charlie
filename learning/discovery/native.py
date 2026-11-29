@@ -47,9 +47,10 @@ def public_settings(policy):
 
 class NativeInquiry:
     """Only the canonical native coordinator calls this adapter inside its exclusive window."""
-    def __init__(self, settings, consultation, sources, answer_journal):
+    def __init__(self, settings, consultation, sources, answer_journal, *, model_service_directory=None):
         from .archive import Archive, audit_archive
         from .journal import Journal
+        self.model_service_directory = model_service_directory
         self.settings, self.consultation = settings, consultation
         area = Path(settings['archive_dir']).resolve(strict=True)
         path = Path(settings['journal_path']).resolve()
@@ -106,6 +107,12 @@ class NativeInquiry:
                 return result
             finally:
                 provider.close()
+        selected = consult
+        if getattr(self, 'model_service_directory', None) is not None:
+            from learning.model_service.native import reserved_consult
+            def selected(prompt, check):
+                return reserved_consult(self.model_service_directory, commission_id, lease,
+                                        self.settings['prompts'], prompt, check, consult)
         return self.inquiry.run_slot(commission_id, check=guard,
             client_deadline=min(deadline-2, time.monotonic()+lease.ends_at-time.time()-5),
-            consult=consult if self.settings['prompts'] else None)
+            consult=selected if self.settings['prompts'] else None)

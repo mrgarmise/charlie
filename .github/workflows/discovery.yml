@@ -32,6 +32,7 @@ jobs:
           mkdir evidence
           test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
           git log -1 --format='%H %T' > evidence/revision.txt
+          git diff --name-only -z 8646f427aff7dbbe9d79b596bb6237888b625037 HEAD | xargs -0 -r sha256sum > evidence/candidate-source.sha256
           python -VV > evidence/python.txt
           python -m pip freeze > evidence/dependencies.txt
       - name: Run discovery and scheduler regressions
@@ -56,7 +57,7 @@ jobs:
           name: discovery-software-${{ env.CANDIDATE_SHA }}
           path: evidence/
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:

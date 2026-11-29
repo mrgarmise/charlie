@@ -38,9 +38,13 @@ class ResearchAssistance:
         if scope.role not in TASKS:
             return None
         client = self.manager.client(scope)
-        # Only dependency digests and a bounded excerpt of the commissioned goal
-        # cross this boundary. Full retrieved documents remain in Discovery.
+        # The Factory supplies exactly the dependency envelopes authorized for this role.
         body = goal[:160]
+        for dependency in inputs.values():
+            rows = dependency['payload']['result'].get('sources', ())
+            if rows and isinstance(rows[0], dict) and isinstance(rows[0].get('excerpt'), str):
+                body += ' Quoted source: ' + rows[0]['excerpt'][:80]
+                break
         references = scope.sources[:3]
         job = client.submit(ModelRequest('role-assistance', TASKS[scope.role], body, references))
         self.manager.dispatch()
@@ -53,7 +57,7 @@ def owner_scope(journal, question):
     if not row:
         raise PermissionError('owner commission required')
     requested = float(row[0])
-    return Scope('owner-text', question, 'owner', 'owner', 'owner', requested + 90, (question,))
+    return Scope(f'owner-day-{int(requested // 86400)}', question, 'owner', 'owner', 'owner', requested + 90, (question,))
 
 
 def owner_active(path, scope):

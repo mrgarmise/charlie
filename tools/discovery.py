@@ -37,20 +37,20 @@ def main(argv=None):
     try:
         if args.command in ("model-ask", "model-status"):
             from learning.model_service.contracts import FixtureProvider, ModelRequest
-            from learning.model_service.manager import Manager
+            from learning.model_service.manager import Manager, inspect_status
             from learning.model_service.research import owner_active, owner_scope
             with Journal(args.journal, read_only=args.command == "model-status") as journal:
-                manager = Manager(args.journal.absolute().parent / 'model-service',
-                                  lambda scope: owner_active(args.journal, scope),
-                                  FixtureProvider() if getattr(args, 'fixture', False) else None)
                 if args.command == "model-status":
-                    result = manager.health()
+                    result = inspect_status(args.journal.absolute().parent / 'model-service')
                     result['text'] = json.dumps(result)
                 else:
+                    manager = Manager(args.journal.absolute().parent / 'model-service',
+                                      lambda scope: owner_active(args.journal, scope),
+                                      FixtureProvider() if getattr(args, 'fixture', False) else None)
                     question = journal.commission_model_text(args.text, owner=True)
                     client = manager.client(owner_scope(journal, question))
                     job = client.submit(ModelRequest('owner-summary', 'summary', args.text, (question,)))
-                    manager.dispatch(exact_id=job)
+                    manager.dispatch(origin='owner')
                     result = client.result(job)
                     result['text'] = (result['result'] or {}).get('answer') or result['reason'] or result['state']
         elif args.command == "init":

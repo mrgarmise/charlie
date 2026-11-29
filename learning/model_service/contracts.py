@@ -118,6 +118,8 @@ class FixtureProvider:
 
 def prompt(request, scope):
     identity(request.key)
+    if type(request.sources) is not tuple or len(request.sources) > 8:
+        raise ValueError('bounded tuple of source identities required')
     if request.task not in TASKS or not set(request.sources) <= set(scope.sources):
         raise PermissionError('operation or source outside commission')
     text = plain(request.text, 1024)

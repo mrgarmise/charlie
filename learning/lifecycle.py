@@ -699,7 +699,7 @@ class DevelopmentLifecycle:
 def run(output, roots, *, budget_seconds=10., interval=5., turns=None, offline_authority=None,
         history_roots=(), resources=None, wall_seconds=None, cooldown_seconds=None,
         clock=None, sleep=None, lifecycle_factory=None, human_questions=False, model_learning=False, llm_consultation=False,
-        llm_consultation_approval=None, native_meditation=False):
+        llm_consultation_approval=None, native_meditation=False, shared_model_service=False):
     """One existing Executive, with resource polling rather than a second scheduler.
 
     ``turns`` bounds nonthermal attempt slots (including other resource refusals),
@@ -751,7 +751,10 @@ def run(output, roots, *, budget_seconds=10., interval=5., turns=None, offline_a
             lifecycle.model_learning=ModelLearningService(lifecycle.journal,lifecycle.output/"model-learning",wall_seconds=budget_seconds)
         if native_meditation:
             from .native_meditation.profile import attach
-            attach(lifecycle)
+            if shared_model_service:
+                attach(lifecycle, shared_model_service=True)
+            else:
+                attach(lifecycle)
         lifecycle.resources.interruption_check=interrupt
         while turns is None or counters['nonthermal_attempt_slots']<turns:
             try:interrupt()

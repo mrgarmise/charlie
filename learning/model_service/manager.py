@@ -60,6 +60,15 @@ class Manager:
         selected = provider.capabilities if provider else QWEN
         self.provider = self.registry.select(selected.model, selected.pin)
         self.clock, self.mono = clock, monotonic
+        fd = os.open(self.path, os.O_NOFOLLOW | os.O_CREAT | os.O_RDWR, 0o600)
+        try:
+            import stat
+            info = os.fstat(fd)
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                    or info.st_nlink != 1 or info.st_mode & 0o077):
+                raise PermissionError('private model ledger required')
+        finally:
+            os.close(fd)
         with self.db() as db:
             db.executescript("""
             CREATE TABLE IF NOT EXISTS jobs(
@@ -173,7 +182,7 @@ class Manager:
     def _read(self, scope, job):
         with self.db() as db:
             self._expire(db)
-            row = db.execute('SELECT id,state,reason,input_sha,pin,started,ended,result FROM jobs '
+            row = db.execute('SELECT id,state,reason,input_sha,pin,at,started,start_mono,ended,end_mono,result FROM jobs '
                              'WHERE domain=? AND id=?', (scope.domain, job)).fetchone()
             if not row:
                 raise KeyError(job)
@@ -202,7 +211,7 @@ class Manager:
                 last_cleanup=json.loads(last['result'])['cleanup'] if last else None,
                 admission='reserved catalog slot required' if self.provider.capabilities == QWEN else 'development fixture')
 
-    def dispatch(self, *, reserved=None, exact_id=None):
+    def dispatch(self, *, reserved=None, exact_id=None, origin=None):
         """Host-only. The finite native callback may take only its exact question."""
         adapter = reserved or self.provider
         with self._worker() as owned:
@@ -210,9 +219,9 @@ class Manager:
                 return None
             with self.db() as db:
                 self._repair(db)
-                row = db.execute("SELECT * FROM jobs WHERE state='QUEUED' AND (? IS NULL OR id=?) "
+                row = db.execute("SELECT * FROM jobs WHERE state='QUEUED' AND pin=? AND (? IS NULL OR id=?) AND (? IS NULL OR priority=?) "
                                  "ORDER BY max(0,priority-cast((?-at)/5 AS integer)),at,rowid LIMIT 1",
-                                 (exact_id, exact_id, self.clock())).fetchone()
+                                 (adapter.capabilities.pin, exact_id, exact_id, origin, PRIORITY.get(origin), self.clock())).fetchone()
                 if not row:
                     return None
                 job = dict(row)
@@ -241,7 +250,7 @@ class Manager:
                 self._state(db, jid, 'ADMITTED')
                 self._state(db, jid, 'RUNNING')
                 start = self.mono()
-                end = start + min(30, job['deadline']-self.clock()) if not reserved else start + min(90, job['deadline']-self.clock())
+                end = start + min(90 if reserved else 30, job['deadline'] - self.clock())
                 db.execute('UPDATE jobs SET started=?,start_mono=? WHERE id=?', (self.clock(), start, jid))
 
             def check():
@@ -289,3 +298,24 @@ class Manager:
                     self._state(db, jid, 'UNCERTAIN' if reserved or isinstance(exc, (InterruptedError, OSError))
                                 else 'FAILED', type(exc).__name__)
             return jid
+
+
+def inspect_status(directory):
+    """Read-only projection; inspecting a new notebook creates no service state."""
+    from learning.discovery.journal import private_file
+    path = Path(directory).absolute() / 'model.sqlite3'
+    report = dict(schema=SCHEMA, counts={}, workers=1, queue_limit=MAX_QUEUE, per_client=PER_CLIENT,
+                  session_budget=SESSION_BUDGET, last_model=None, last_cleanup=None,
+                  native_admission='requires independent G2')
+    if not path.exists():
+        return report
+    if path.resolve() != path:
+        raise PermissionError('redirected service state')
+    private_file(path)
+    with closing(sqlite3.connect(path.as_uri()+'?mode=ro', uri=True)) as db:
+        report['counts'] = dict(db.execute('SELECT state,count(*) FROM jobs GROUP BY state'))
+        last = db.execute("SELECT pin,result FROM jobs WHERE state='COMPLETED' ORDER BY ended DESC LIMIT 1").fetchone()
+        if last:
+            result = json.loads(last[1])
+            report.update(last_model=last[0], last_cleanup=dict(state=result['cleanup'], receipt=result['receipt']))
+    return report

@@ -218,3 +218,78 @@ def test_catalog_slot_single_question_expired_and_lost_ack(tmp_path):
     with pytest.raises(InterruptedError):
         run()
     assert calls == [prompt]
+
+
+def test_native_inquiry_uses_issuer_and_retention_order(tmp_path):
+    from types import SimpleNamespace
+    from tests.test_native_meditation import Driver
+    from learning.native_meditation.engine import Scheduler
+    from learning.discovery.native import NativeInquiry
+    from memory.evidence import EvidenceJournal
+    driver = Driver([time.time()])
+    engine = Scheduler(driver, tmp_path/'issuer.sqlite3')
+    reservation = engine.reserve('commission', 90, os.getpid())
+    lease = SimpleNamespace(id=reservation['id'], ends_at=reservation['ends_at'], inspect=engine.check,
+                            reserve_budget=engine.budget, prepare=engine.prepare)
+    prompt = 'Discovery pass D. Data: {"sources":[["source","evidence"]]}'
+
+    class Provider:
+        def consult(self, text, check):
+            check()
+            engine.mark_submission('a'*64)
+            return dict(answer='{"citation":"source","hypothesis":"test","uncertainty":"unknown"}',
+                        identity=dict(model_digest=QWEN.pin))
+        def retained(self):
+            assert list(journal.category_records('event','discovery_consultation'))
+            driver.model = False
+            engine.retained('a'*64)
+        def status(self):
+            return {'state':'completed-unload-confirmed'}
+        def close(self):
+            pass
+
+    def execute(commission, *, check, client_deadline, consult):
+        return consult(prompt, check)
+
+    journal = EvidenceJournal(tmp_path/'answers.sqlite3')
+    try:
+        native = object.__new__(NativeInquiry)
+        native.settings = {'prompts':{digest(prompt):'reviewed-question'}}
+        native.consultation = SimpleNamespace(daily_limit=4, cooldown=3600, queue=SimpleNamespace(journal=journal),
+                                              provider_factory=lambda approval:Provider())
+        native.model_service_directory = tmp_path/'service'
+        native.inquiry = SimpleNamespace(run_slot=execute)
+        result = native.on_reserved_window('commission', lease, engine.check, time.monotonic()+88)
+        assert result['identity']['model_digest'] == QWEN.pin
+        assert engine.active['retained']
+        with pytest.raises(PermissionError):
+            engine.mark_submission('a'*64)
+    finally:
+        engine.finish()
+        journal.close()
+    assert not driver.held and not driver.model
+
+
+def test_readonly_status_and_hardlink_refusal(tmp_path):
+    from learning.model_service.manager import inspect_status
+    path = tmp_path/'unopened'
+    assert inspect_status(path)['counts'] == {} and not path.exists()
+    path.mkdir(mode=0o700)
+    original = tmp_path/'original'
+    original.write_bytes(b'untouched')
+    os.link(original, path/'model.sqlite3')
+    with pytest.raises(PermissionError):
+        Manager(path, lambda s:False)
+    assert original.read_bytes() == b'untouched'
+
+
+def test_owner_text_uses_private_commission_and_can_repeat(tmp_path):
+    from tools.discovery import main
+    from learning.discovery.journal import Journal
+    notebook = tmp_path/'research.sqlite3'
+    with Journal(notebook):
+        pass
+    for _ in range(2):
+        assert main(['--journal',str(notebook),'model-ask','--fixture','Check units']) == 0
+    from learning.model_service.manager import inspect_status
+    assert inspect_status(tmp_path/'model-service')['counts'] == {'COMPLETED':2}

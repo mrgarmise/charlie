@@ -97,13 +97,15 @@ class NativeInquiry:
                 result = provider.consult(prompt, check)
                 check()
                 # The existing root verifier separately checks this durable receipt and unload.
-                self.consultation.queue.journal.append('event', dict(category='discovery_consultation',
+                retained = self.consultation.queue.journal.append('event', dict(category='discovery_consultation',
                     state='answer-durable', trust='unverified_hypothesis', result=result,
                     question_id=self.settings['prompts'][digest], prompt_sha256=digest, slot_id=lease.id),
                     episode='discovery', producer='LearningExecutive:meditation', version='discovery-v1')
                 provider.retained()
                 if provider.status()['state'] != 'completed-unload-confirmed':
                     raise InterruptedError('consultation cleanup unconfirmed')
+                if getattr(self, 'model_service_directory', None) is not None:
+                    result = dict(result, retained_event_id=retained.id)
                 return result
             finally:
                 provider.close()

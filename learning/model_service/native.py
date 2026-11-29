@@ -25,7 +25,7 @@ class ReservedQwen:
         pin = raw['identity']['model_digest']
         if pin != QWEN.pin:
             raise ValueError('unexpected native result identity')
-        return ModelResult(raw['answer'], pin, 'completed-unload-confirmed', self.slot, raw.get('metrics', {}))
+        return ModelResult(raw['answer'], pin, 'completed-unload-confirmed', raw.get('retained_event_id', self.slot), raw.get('metrics', {}))
 
 
 def reserved_consult(directory, commission, lease, catalog, text, guard, consult):

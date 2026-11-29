@@ -93,9 +93,10 @@ class Capability:
 class Factory:
     """Durable sandbox task ledger with precharged, fenced attempts."""
 
-    def __init__(self, path, capabilities, *, clock=time):
+    def __init__(self, path, capabilities, *, clock=time, model_assistance=None):
         self.path = path
         self.clock = clock
+        self.model_assistance = model_assistance
         self.capabilities = {}
         for capability in capabilities:
             name = identifier(capability.name)
@@ -414,6 +415,13 @@ class Factory:
             result = capability.run(goal, inputs)
             if type(result) is not dict:
                 raise ValueError("worker result must be an object")
+            if self.model_assistance is not None:
+                try:
+                    artifact = self.model_assistance.assist(mission, name, attempt, goal, inputs)
+                except (OSError, ValueError, PermissionError, OverflowError, sqlite3.Error) as exc:
+                    artifact = dict(state='unavailable', reason=type(exc).__name__)
+                if artifact is not None:
+                    result = dict(result, model_assistance=artifact)
             payload = encode(dict(
                 mission=mission, task=name, attempt=attempt, mode="simulation_or_synthetic",
                 capability=capability.name, version=capability.version,

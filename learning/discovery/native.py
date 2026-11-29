@@ -47,9 +47,10 @@ def public_settings(policy):
 
 class NativeInquiry:
     """Only the canonical native coordinator calls this adapter inside its exclusive window."""
-    def __init__(self, settings, consultation, sources, answer_journal):
+    def __init__(self, settings, consultation, sources, answer_journal, *, model_service_directory=None):
         from .archive import Archive, audit_archive
         from .journal import Journal
+        self.model_service_directory = model_service_directory
         self.settings, self.consultation = settings, consultation
         area = Path(settings['archive_dir']).resolve(strict=True)
         path = Path(settings['journal_path']).resolve()
@@ -96,16 +97,24 @@ class NativeInquiry:
                 result = provider.consult(prompt, check)
                 check()
                 # The existing root verifier separately checks this durable receipt and unload.
-                self.consultation.queue.journal.append('event', dict(category='discovery_consultation',
+                retained = self.consultation.queue.journal.append('event', dict(category='discovery_consultation',
                     state='answer-durable', trust='unverified_hypothesis', result=result,
                     question_id=self.settings['prompts'][digest], prompt_sha256=digest, slot_id=lease.id),
                     episode='discovery', producer='LearningExecutive:meditation', version='discovery-v1')
                 provider.retained()
                 if provider.status()['state'] != 'completed-unload-confirmed':
                     raise InterruptedError('consultation cleanup unconfirmed')
+                if getattr(self, 'model_service_directory', None) is not None:
+                    result = dict(result, retained_event_id=retained.id)
                 return result
             finally:
                 provider.close()
+        selected = consult
+        if getattr(self, 'model_service_directory', None) is not None:
+            from learning.model_service.native import reserved_consult
+            def selected(prompt, check):
+                return reserved_consult(self.model_service_directory, commission_id, lease,
+                                        self.settings['prompts'], prompt, check, consult)
         return self.inquiry.run_slot(commission_id, check=guard,
             client_deadline=min(deadline-2, time.monotonic()+lease.ends_at-time.time()-5),
-            consult=consult if self.settings['prompts'] else None)
+            consult=selected if self.settings['prompts'] else None)

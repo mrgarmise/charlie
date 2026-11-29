@@ -21,6 +21,7 @@ def parser():
     p.set_defaults(offline=True)
     p.add_argument('--model-learning',action='store_true',help='opt in to guarded Executive perception investigations; candidates stay shadow')
     p.add_argument('--learning-state',type=Path,default=Path.home()/'.local/share/charlie/development')
+    p.add_argument('--shared-model-service', action='store_true', help='route one protected Discovery catalog question through the private model ledger')
     p.add_argument('--native-meditation',action='store_true',help='offline only; requires separately qualified root scheduler, standing policy and acknowledged display')
     p.add_argument('--llm-consultation',action='store_true',help='shadow consultation queue only; native transport qualification pending')
     p.add_argument('--llm-consultation-approval',type=Path,help='additional default-off real transport gate: private native safe-idle approval')
@@ -155,6 +156,8 @@ def application_mobile_actuators(frame_bus, *, state=None, hardware_id='unverifi
 def main(argv=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
     args=parser().parse_args(arguments)
+    if args.shared_model_service and not args.native_meditation:
+        raise ValueError("shared native model service requires native meditation")
     if args.native_meditation and (not args.offline or args.llm_consultation_approval is not None
             or args.mobile_replay or args.mobile_observe or args.pet_abilities or args.pet_follow
             or args.object_label_replay or args.mobile_dashboard):
@@ -234,6 +237,7 @@ def main(argv=None):
                 turns=args.learning_turns,offline_authority=authority,history_roots=args.history_root,resources=resources,
                 wall_seconds=args.learning_wall_seconds,cooldown_seconds=args.learning_cooldown_seconds)
     if args.native_meditation:kwargs['native_meditation']=True
+    if args.shared_model_service:kwargs['shared_model_service']=True
     if args.llm_consultation:
         kwargs['llm_consultation'] = True
         if args.llm_consultation_approval is not None:

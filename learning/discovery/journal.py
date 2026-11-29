@@ -166,6 +166,19 @@ class Journal:
                 self.db.execute("CREATE TABLE owner_preferences(id TEXT PRIMARY KEY REFERENCES questions, requested REAL NOT NULL)")
                 self.db.execute("PRAGMA user_version=2")
 
+    def commission_model_text(self, text, *, owner=False):
+        """Private local operator event, independent of future research priorities."""
+        if owner is not True:
+            raise PermissionError("authenticated owner required")
+        from hashlib import sha256
+        from uuid import uuid4
+        text = plain(text, 800)
+        identifier = uuid4().hex
+        with self._write():
+            self._event("owner-model-request", identifier,
+                        dict(text_sha256=sha256(text.encode()).hexdigest()), timestamp())
+        return identifier
+
     def _event(self, kind, subject, data, now):
         if self.db.execute("SELECT coalesce(max(seq),0) FROM events").fetchone()[0] >= MAX_EVENTS:
             raise OverflowError("journal event budget exhausted")
